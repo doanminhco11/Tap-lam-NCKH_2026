@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CardioCare 2000 | Đại học Cần Thơ</title>
+    <link href="https://fonts.googleapis.com/css2?family=K2D:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- GIỮ NGUYÊN CSS CƠ BẢN --- */
+        :root { --ctu-blue: #1f5ca9; --ctu-cyan: #00b0f0; --btn: #007bff; --bg-input: #f0f2f5; }
+        body { font-family: 'K2D', sans-serif; margin: 0; height: 100vh; overflow: hidden; background-color: var(--ctu-blue); position: relative; }
+
+        /* MÀN HÌNH CHỜ */
+        #splash-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: var(--ctu-blue); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; color: white; cursor: pointer; text-align: center; transition: transform 0.8s cubic-bezier(0.77, 0, 0.175, 1); will-change: transform; }
+
+        /* MÀN HÌNH ĐĂNG NHẬP */
+        #login-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; display: flex; justify-content: center; align-items: center; background: linear-gradient(135deg, #1f5ca9 0%, #15427d 100%); transform: scale(0.92); opacity: 0; filter: blur(5px); transition: all 0.8s cubic-bezier(0.77, 0, 0.175, 1); }
+        #login-screen.active { transform: scale(1); opacity: 1; filter: blur(0px); }
+
+        /* UI CARD */
+        .login-box { background: white; padding: 40px; width: 450px; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); text-align: left; }
+        
+        /* --- [CẬP NHẬT] LOGO ĐĂNG NHẬP TO & GIỮA --- */
+        .login-header { 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; /* Căn giữa theo chiều ngang */
+            margin-bottom: 35px; /* Tăng khoảng cách dưới lên một chút */
+        }
+        
+        .header-logo { 
+            width: 200px;  /* Tăng kích thước lên (cũ là 110px) */
+            height: auto;  /* Tự động chỉnh chiều cao theo tỉ lệ */
+            object-fit: contain; 
+            /* margin-right: 20px;  <-- ĐÃ XÓA DÒNG NÀY để căn giữa chuẩn */
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1)); /* Thêm bóng nhẹ cho đẹp */
+        }
+        
+        /* (Đã xóa CSS cho .header-text vì không còn dùng) */
+
+        .welcome-section { text-align: center; margin-bottom: 30px; }
+        .welcome-title { color: var(--ctu-blue); font-size: 1.8rem; font-weight: 700; margin: 0; text-transform: uppercase; }
+        .welcome-subtitle { color: #888; font-size: 0.95rem; margin-top: 5px; font-weight: 600; }
+
+        label { display: block; font-weight: 700; color: #555; font-size: 0.9rem; margin-bottom: 8px; margin-top: 15px; }
+        input, select { width: 100%; padding: 12px 15px; margin-bottom: 5px; background-color: var(--bg-input); border: 1px solid transparent; border-radius: 6px; box-sizing: border-box; font-family: 'K2D'; font-size: 1rem; color: #333; outline: none; transition: all 0.3s; }
+        input:focus, select:focus { border-color: var(--ctu-blue); background-color: #fff; box-shadow: 0 0 0 3px rgba(31, 92, 169, 0.1); }
+
+        /* PASSWORD & ICON */
+        .password-wrapper { position: relative; width: 100%; }
+        .password-wrapper input { padding-right: 45px; }
+        .toggle-icon { position: absolute; right: 15px; top: 40%; transform: translateY(-50%); cursor: pointer; color: #888; display: flex; align-items: center; justify-content: center; }
+        .toggle-icon:hover { color: var(--ctu-blue); }
+        .toggle-icon svg { width: 20px; height: 20px; }
+
+        /* BUTTON & ERROR */
+        button { width: 100%; padding: 14px; background: #0072bc; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 25px; font-family: 'K2D'; font-size: 16px; text-transform: uppercase; transition: background 0.3s, transform 0.2s; }
+        button:hover { background: #005a9e; transform: translateY(-2px); }
+        .error-text { color: #d93025; font-size: 0.85rem; font-weight: 600; text-align: center; margin-top: 15px; display: block; min-height: 18px; }
+
+        /* ANIMATION */
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-20px); } 100% { transform: translateY(0px); } }
+        .floating-content { animation: float 3s ease-in-out infinite; }
+        
+        /* LOGO MÀN HÌNH CHỜ (CŨ) */
+        .ctu-logo-splash { width: 160px; margin-bottom: 20px; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.3)); }
+        
+        h1 { font-weight: 700; font-size: 2.2rem; margin: 0; text-transform: uppercase; letter-spacing: 2px; }
+        .subtitle { font-weight: 300; font-size: 1.1rem; opacity: 0.9; margin-top: 5px; }
+        .hint { position: absolute; bottom: 50px; font-size: 0.9rem; opacity: 0.7; animation: blink 2s infinite; }
+        @keyframes blink { 0%, 100% {opacity: 0.7} 50% {opacity: 0.3} }
+
+        /* BẢNG THÔNG TIN */
+        #user-info-modal { text-align: center; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .info-row { text-align: left; margin-bottom: 15px; padding: 15px; background: #f8f9fa; border-radius: 8px; border-left: 4px solid var(--ctu-blue); }
+        .info-row p { margin: 5px 0; color: #555; }
+        .info-value { font-weight: 700; color: #333; font-size: 1.1rem; }
+        #btn-confirm { background: #28a745; margin-top: 10px; }
+        #btn-confirm:hover { background: #218838; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            
+            <div class="login-header">
+                <img src="/logo.png" class="header-logo" alt="Logo CTU">
+                </div>
+
+            <div class="welcome-section">
+                <h2 class="welcome-title">CHÀO MỪNG</h2>
+                <div class="welcome-subtitle">Đăng nhập hệ thống giám sát</div>
+            </div>
+            
+            <div id="login-form">
+                <label>Đăng nhập với vai trò</label>
+                <select id="role">
+                    <option value="Vận hành">Vận hành</option>
+                    <option value="Quản lý">Quản lý</option>
+                </select>
+
+                <label>Địa chỉ Email</label>
+                <input type="text" id="u" placeholder="">
+
+                <label>Mật khẩu</label>
+                <div class="password-wrapper">
+                    <input type="password" id="p" placeholder="">
+                    <span class="toggle-icon" onclick="togglePassword()">
+                        <svg id="eye-open" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="display:none">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                        <svg id="eye-closed" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                        </svg>
+                    </span>
+                </div>
+                
+                <button onclick="doLogin()">ĐĂNG NHẬP</button>
+                <div id="msg" class="error-text"></div> 
+            </div>
+
+            <div id="user-info-modal" style="display: none;">
+                <h3 style="color: var(--ctu-blue); margin-bottom: 20px;">XÁC NHẬN THÔNG TIN</h3>
+                <div class="info-row">
+                    <p>Xin chào:</p>
+                    <div id="display-name" class="info-value">--</div>
+                    <div style="height: 10px;"></div>
+                    <p>Vai trò:</p>
+                    <div id="display-role" class="info-value" style="color: var(--ctu-cyan);">--</div>
+                </div>
+                <button id="btn-confirm">VÀO HỆ THỐNG ➜</button>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="splash-screen" onclick="triggerTransition()">
+        <div class="floating-content">
+            <img src="https://upload.wikimedia.org/wikipedia/vi/thumb/6/6c/Logo_Dai_hoc_Can_Tho.svg/1200px-Logo_Dai_hoc_Can_Tho.svg.png" class="ctu-logo-splash" alt="Logo CTU">
+            <h1>ĐẠI HỌC CẦN THƠ</h1>
+            <div class="subtitle">Digital Twin Research Lab</div>
+        </div>
+        <div class="hint">▼ Chạm vào màn hình để bắt đầu ▼</div>
+    </div>
+
+    <script>
+        // LOGIC GIỮ NGUYÊN KHÔNG ĐỔI
+        function togglePassword() {
+            const passwordInput = document.getElementById('p');
+            const eyeOpen = document.getElementById('eye-open');
+            const eyeClosed = document.getElementById('eye-closed');
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text'; eyeOpen.style.display = 'block'; eyeClosed.style.display = 'none';
+            } else {
+                passwordInput.type = 'password'; eyeOpen.style.display = 'none'; eyeClosed.style.display = 'block';
+            }
+        }
+
+        function triggerTransition() {
+            const splash = document.getElementById('splash-screen');
+            const login = document.getElementById('login-screen');
+            splash.style.transform = "translateY(-100%)";
+            login.classList.add('active');
+            setTimeout(() => { splash.style.display = 'none'; }, 800);
+        }
+
+        async function doLogin() {
+            const role = document.getElementById('role').value;
+            const u = document.getElementById('u').value;
+            const p = document.getElementById('p').value;
+            const msg = document.getElementById('msg');
+            const btn = document.querySelector('#login-form button');
+
+            msg.innerText = "";
+            if(!u || !p) {
+                msg.innerText = "Vui lòng nhập đầy đủ thông tin";
+                return;
+            }
+
+            const originalText = btn.innerText;
+            btn.innerText = "ĐANG KIỂM TRA...";
+            btn.disabled = true;
+            btn.style.opacity = 0.7;
+            
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({role, u, p})
+                });
+                const data = await res.json();
+                
+                if(data.status === 'success') {
+                    document.getElementById('login-form').style.display = 'none';
+                    document.getElementById('display-name').innerText = data.name;
+                    document.getElementById('display-role').innerText = data.role;
+                    document.getElementById('user-info-modal').style.display = 'block';
+                    document.getElementById('btn-confirm').onclick = function() {
+                        window.location.href = data.redirect;
+                    };
+                } else {
+                    msg.style.color = '#d93025'; 
+                    msg.innerText = "Sai thông tin đăng nhập!";
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                    btn.style.opacity = 1;
+                }
+            } catch(e) { 
+                console.error(e);
+                msg.style.color = '#d93025'; msg.innerText = "Lỗi kết nối Server!"; 
+                btn.innerText = originalText;
+                btn.disabled = false;
+                btn.style.opacity = 1;
+            }
+        }
+    </script>
+</body>
+</html>

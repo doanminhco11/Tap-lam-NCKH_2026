@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Giám sát CTU</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=K2D:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <link href="/dflip/css/dflip.min.css" rel="stylesheet" type="text/css">
+    <link href="/dflip/css/themify-icons.min.css" rel="stylesheet" type="text/css">
+
+    <style>
+        /* ===== CSS GLOBAL ===== */
+        :root { 
+            --ctu-blue: #1f5ca9; 
+            --bg-light: #f4f6f9; 
+            --sidebar-width: 280px; 
+            --sidebar-width-collapsed: 70px; 
+            --header-height: 70px; 
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { margin: 0; font-family: 'K2D', sans-serif; background: var(--bg-light); display: flex; height: 100vh; overflow: hidden; user-select: none; }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar { width: var(--sidebar-width); background: var(--ctu-blue); color: white; display: flex; flex-direction: column; transition: width 0.4s cubic-bezier(0.25, 0.8, 0.25, 1); overflow: hidden; white-space: nowrap; box-shadow: 3px 0 10px rgba(0,0,0,0.1); position: relative; z-index: 200; }
+        .sidebar.collapsed { width: var(--sidebar-width-collapsed); }
+        .brand { height: 90px; padding: 0 15px; background: white; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #ddd; }
+        .brand-logo { max-height: 70px; max-width: 180px; object-fit: contain; }
+        .sidebar.collapsed .brand-logo { display: none; } 
+        .toggle-btn { background: none; border: none; color: #1f5ca9; cursor: pointer; font-size: 1.5rem; padding: 5px; }
+        .menu { padding-top: 10px; flex: 1; }
+        .menu-item { padding: 16px 20px; cursor: pointer; display: flex; align-items: center; color: rgba(255,255,255,0.9); transition: all 0.2s; font-size: 1rem; font-weight: 500; text-decoration: none; border-left: 5px solid transparent; }
+        .menu-item:hover { background: rgba(0,0,0,0.1); color: white; }
+        .menu-item.active { background: rgba(0,0,0,0.2); color: white; border-left: 5px solid #fff; font-weight: 700; }
+        .menu-icon { min-width: 35px; text-align: center; font-size: 1.3rem; }
+        .menu-text { margin-left: 10px; transition: opacity 0.2s; }
+        .sidebar.collapsed .menu-text { display: none; }
+
+        /* ===== MAIN CONTENT ===== */
+        .main { flex: 1; display: flex; flex-direction: column; transition: margin-left 0.4s cubic-bezier(0.25, 0.8, 0.25, 1); position: relative; width: 100%; }
+        .header { height: var(--header-height); background: white; display: flex; align-items: center; justify-content: space-between; padding: 0 30px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); z-index: 100; }
+        .sys-name { font-size: 1.2rem; font-weight: 700; color: var(--ctu-blue); text-transform: uppercase; }
+        .header-actions { display: flex; align-items: center; gap: 20px; }
+        .notif-btn { position: relative; background: none; border: none; cursor: pointer; font-size: 1.4rem; color: #555; padding: 5px; }
+        .badge-count { position: absolute; top: 0; right: 0; background: #dc3545; color: white; font-size: 0.7rem; font-weight: bold; padding: 2px 6px; border-radius: 10px; border: 2px solid white; }
+        .user-profile { position: relative; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+        .avatar-img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #ddd; transition: 0.2s; }
+        
+        .dropdown-menu { position: absolute; top: 60px; right: 0; background: white; width: 280px; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.15); display: none; flex-direction: column; overflow: hidden; animation: slideDown 0.2s ease; border: 1px solid #f0f0f0; }
+        .dropdown-menu.show { display: flex; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .dropdown-item { padding: 12px 15px; text-decoration: none; color: #333; display: flex; align-items: center; gap: 10px; transition: 0.2s; font-size: 0.9rem; border-bottom: 1px solid #f4f4f4; }
+        .dropdown-item:hover { background: #f0f6ff; color: var(--ctu-blue); }
+
+        .content-area { padding: 30px; overflow-y: auto; height: 100%; position: relative; } 
+        .dashboard-grid { display: grid; grid-template-columns: 1fr; gap: 30px; }
+        
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 25px; display: flex; flex-direction: column; }
+        .card h3 { margin-top: 0; color: var(--ctu-blue); font-size: 1.2rem; border-bottom: 2px solid #f0f0f0; padding-bottom: 15px; margin-bottom: 20px; }
+        
+        .stat-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 15px; background: #f8f9fa; border-radius: 8px; border-left: 6px solid #ddd; }
+        .stat-value { font-size: 2rem; font-weight: 700; color: #333; }
+        .badge { padding: 8px 15px; border-radius: 30px; font-size: 0.9rem; font-weight: 600; color: white; }
+        .badge-green { background: #28a745; } .badge-yellow { background: #ffc107; color: #333; } .badge-red { background: #dc3545; } .badge-grey { background: #6c757d; }
+
+        .tab-content { position: absolute; top: -9999px; left: -9999px; opacity: 0; visibility: hidden; width: 100%; display: block; }
+        .tab-content.active-tab { position: relative; top: auto; left: auto; opacity: 1; visibility: visible; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ===== CSS HIỆU ỨNG CẢNH BÁO NHIỆT ĐỘ ===== */
+        .temp-alert-box {
+            margin-top: 10px; 
+            padding: 12px 20px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            transition: all 0.5s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        /* Trạng thái bình thường: Xanh lá */
+        .temp-normal {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
+        }
+
+        /* Trạng thái cảnh báo: Đỏ và Nhấp nháy */
+        .temp-warning {
+            background-color: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+            animation: pulse-red 1.5s infinite;
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 82, 82, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0); }
+        }
+
+        /* ===== CÁC CSS KHÁC (GIỮ NGUYÊN) ===== */
+        #control-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); z-index: 9999; display: none; }
+        .panel-container { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 900px; max-width: 95%; height: auto; cursor: grab; animation: zoomIn 0.3s; box-shadow: 0 0 50px rgba(0,0,0,0.8); }
+        .panel-container:active { cursor: grabbing; }
+        @keyframes zoomIn { from { transform: translate(-50%, -50%) scale(0.8); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+        .panel-img { width: 100%; height: auto; border-radius: 10px; display: block; pointer-events: none; }
+        .invisible-btn { position: absolute; background: transparent; border: none; cursor: pointer; z-index: 10; }
+        .close-btn { position: absolute; top: -15px; right: -15px; background: #dc3545; color: white; border: none; width: 40px; height: 40px; border-radius: 50%; font-weight: bold; font-size: 1.2rem; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.3); z-index: 20; transition: all 0.3s; }
+        .close-btn:hover { background: #c82333; transform: rotate(90deg); }
+        .manual-btn { position: fixed; bottom: 30px; right: 30px; z-index: 1000; padding: 12px 25px; background: var(--ctu-blue); color: white; border: none; border-radius: 50px; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.3); font-weight: 600; font-size: 1rem; transition: transform 0.2s; display: flex; align-items: center; gap: 8px; }
+        .manual-btn:hover { transform: translateY(-3px); background: #15427d; }
+        .pdf-btn { position: absolute; bottom: 20px; right: 20px; background: linear-gradient(135deg, #28a745, #20c997); color: white; padding: 12px 24px; text-decoration: none; border-radius: 30px; font-weight: bold; box-shadow: 0 4px 15px rgba(40, 167, 69, 0.4); transition: all 0.3s; z-index: 20; cursor: pointer; display: flex; align-items: center; gap: 10px; font-size: 1rem; border: none; }
+        .pdf-btn:hover { transform: scale(1.08) translateY(-2px); box-shadow: 0 6px 20px rgba(40, 167, 69, 0.6); }
+
+        #flipbook-overlay, #dual-windows-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); z-index: 20000; display: none; flex-direction: column; animation: overlayFadeIn 0.4s ease; }
+        #dual-windows-overlay { background: rgba(0, 0, 0, 0.95); z-index: 30000; }
+        #flipbook-overlay.show, #dual-windows-overlay.show { display: flex; }
+        @keyframes overlayFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .pdf-header, .dual-windows-header { height: 70px; background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: space-between; padding: 0 30px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3); z-index: 10; }
+        .dual-windows-header { background: rgba(0, 0, 0, 0.7); }
+        .pdf-title, .dual-windows-title { color: white; font-size: 1.3rem; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+        .pdf-title-icon { font-size: 1.8rem; filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.3)); }
+        .pdf-controls, .dual-windows-controls { display: flex; gap: 15px; align-items: center; }
+        
+        .pdf-btn-control { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); color: white; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.95rem; transition: all 0.3s; display: flex; align-items: center; gap: 8px; backdrop-filter: blur(5px); }
+        .pdf-btn-control:hover { background: rgba(255, 255, 255, 0.2); transform: translateY(-2px); }
+        .pdf-btn-control.download-btn { background: linear-gradient(135deg, #28a745, #20c997); border: none; }
+        .pdf-btn-control.download-btn:hover { background: linear-gradient(135deg, #20c997, #28a745); box-shadow: 0 4px 15px rgba(40, 167, 69, 0.5); }
+        
+        .close-book-circle, .dual-close-x { background: rgba(220, 53, 69, 0.9); border: 2px solid rgba(255, 255, 255, 0.3); color: white; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 1rem; transition: all 0.3s; display: flex; align-items: center; gap: 8px; backdrop-filter: blur(5px); }
+        .dual-close-x { width: 40px; height: 40px; border-radius: 50%; font-size: 1.5rem; justify-content: center; background: #dc3545; border: none; }
+        .close-book-circle:hover, .dual-close-x:hover { background: rgba(200, 35, 51, 1); transform: scale(1.05); }
+        .dual-close-x:hover { background: #c82333; transform: rotate(90deg); }
+
+        #flipbook-container { flex: 1; position: relative; display: flex; justify-content: center; align-items: center; padding: 30px; overflow: hidden; }
+        .pdf-wrapper { width: 100%; height: 100%; max-width: 1400px; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); position: relative; animation: pdfSlideIn 0.5s ease; }
+        @keyframes pdfSlideIn { from { opacity: 0; transform: scale(0.95) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        #pdf-frame, .dual-pdf-frame { width: 100%; height: 100%; border: none; display: block; background: #525659; }
+        .pdf-loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 1.2rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        .pdf-loading-spinner { width: 50px; height: 50px; border: 4px solid rgba(255, 255, 255, 0.2); border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .dual-windows-content { display: flex; flex: 1; padding: 20px; gap: 20px; overflow: hidden; }
+        .dual-left-panel { flex: 1; background: rgba(255, 255, 255, 0.95); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; position: relative; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
+        .dual-right-panel { flex: 1; background: white; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
+        .panel-header { padding: 15px 20px; background: linear-gradient(135deg, #1f5ca9, #15427d); color: white; font-weight: 600; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+        .panel-content { flex: 1; overflow: hidden; position: relative; }
+        .dual-image-container { position: relative; width: 100%; height: 100%; overflow: hidden; }
+        .dual-panel-img { width: 100%; height: 100%; object-fit: contain; padding: 20px; background: white; }
+        .resize-handle { width: 10px; background: rgba(255, 255, 255, 0.2); cursor: col-resize; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem; transition: background 0.3s; }
+        .resize-handle:hover { background: rgba(255, 255, 255, 0.4); }
+        .zoom-controls { position: absolute; top: 10px; right: 10px; display: flex; gap: 10px; z-index: 20; }
+        .zoom-btn { background: rgba(0, 0, 0, 0.7); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; gap: 5px; transition: all 0.3s; }
+        .zoom-btn:hover { background: rgba(0, 0, 0, 0.9); transform: translateY(-2px); }
+
+        #info-tooltip { position: fixed; background: rgba(0, 40, 80, 0.95); color: white; padding: 15px; border-radius: 8px; border-left: 5px solid #00ffcc; display: none; font-size: 15px; width: 280px; line-height: 1.5; box-shadow: 0 5px 20px rgba(0,0,0,0.5); z-index: 10001; pointer-events: none; }
+        #info-tooltip strong { color: #00ffcc; display: block; margin-bottom: 5px; font-size: 16px; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 5px; }
+
+        @media (max-width: 1200px) { .dual-windows-content { flex-direction: column; } .dual-left-panel, .dual-right-panel { min-height: 400px; } .resize-handle { width: 100%; height: 10px; cursor: row-resize; } }
+        @media (max-width: 768px) { .dashboard-grid { grid-template-columns: 1fr; } .dual-windows-header { height: 60px; padding: 0 15px; } .dual-windows-title { font-size: 1rem; } .dual-windows-controls { gap: 8px; } .dual-close-x { width: 35px; height: 35px; font-size: 1.3rem; } .panel-header { padding: 12px 15px; font-size: 1rem; } .manual-btn { bottom: 20px; right: 20px; font-size: 0.9rem; padding: 10px 20px; } .zoom-controls { top: 5px; right: 5px; flex-direction: column; gap: 5px; } .zoom-btn { padding: 6px 10px; font-size: 0.8rem; } }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar" id="sidebar">
+        <div class="brand">
+            <img src="/logo.png" alt="CTU Logo" class="brand-logo">
+            <button class="toggle-btn" onclick="toggleSidebar()">☰</button>
+        </div>
+        <div class="menu">
+            <a href="#" class="menu-item active" onclick="switchTab(event, 'dashboard')"><span class="menu-icon">🏠</span> <span class="menu-text">Dashboard</span></a>
+            <a href="#" class="menu-item" onclick="switchTab(event, 'realtime')"><span class="menu-icon">⚡</span> <span class="menu-text">Giám sát Real-time</span></a>
+            <a href="#" class="menu-item" onclick="switchTab(event, 'maintenance')"><span class="menu-icon">🔧</span> <span class="menu-text">Bảo trì dự đoán</span></a>
+            <a href="#" class="menu-item" onclick="switchTab(event, 'devices')"><span class="menu-icon">📟</span> <span class="menu-text">Quản lý thiết bị</span></a>
+            <a href="#" class="menu-item" onclick="switchTab(event, 'analytics')"><span class="menu-icon">📊</span> <span class="menu-text">Phân tích & Báo cáo</span></a>
+            <a href="#" class="menu-item" onclick="switchTab(event, 'settings')"><span class="menu-icon">⚙️</span> <span class="menu-text">Cài đặt</span></a>
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="header">
+            <div class="sys-name">HỆ THỐNG GIÁM SÁT Y TẾ SỐ</div>
+            <div class="header-actions">
+                <div style="position: relative;">
+                    <button class="notif-btn" onclick="toggleDropdown('notif-drop')">🔔 <span class="badge-count">3</span></button>
+                    <div id="notif-drop" class="dropdown-menu">
+                        <div class="dropdown-header">Thông báo mới (3)</div>
+                        <a href="#" class="dropdown-item"><span>⚠️</span> <div><div><strong>Máy ECG-01</strong> cảnh báo pin</div></div></a>
+                        <a href="#" class="dropdown-item"><span>🔧</span> <div><div><strong>Bảo trì</strong> định kỳ tuần này</div></div></a>
+                        <a href="#" class="dropdown-item"><span>✅</span> <div><div><strong>Cập nhật</strong> firmware thành công</div></div></a>
+                    </div>
+                </div>
+                <div style="position: relative;">
+                    <div class="user-profile" onclick="toggleDropdown('user-drop')">
+                        <span class="user-name-display">Admin</span>
+                        <img src="https://ui-avatars.com/api/?name=Admin&background=1f5ca9&color=fff&rounded=true" alt="Avatar" class="avatar-img">
+                    </div>
+                    <div id="user-drop" class="dropdown-menu" style="width: 200px;">
+                        <a href="#" class="dropdown-item"><span>👤</span> Hồ sơ</a>
+                        <a href="#" class="dropdown-item"><span>⚙️</span> Cài đặt</a>
+                        <a href="/" class="dropdown-item logout-btn" style="color:red"><span>🚪</span> Đăng xuất</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <div id="dashboard" class="tab-content active-tab">
+                <div class="dashboard-grid">
+                    <div class="card" style="padding-bottom: 20px;">
+                        <h3>Mô hình Digital Twin (Unity WebGL)</h3>
+                        
+                        <div class="map-box" style="
+                            position: relative;
+                            width: 100%;
+                            aspect-ratio: 16 / 9;
+                            overflow: hidden; 
+                            border: 1px solid #ccc; 
+                            border-radius: 8px; 
+                            background-image: url('backround digital.webp');
+                            background-size: 100% 100%; 
+                            background-position: center center;
+                            background-repeat: no-repeat;
+                            margin: 0 auto;
+                            display: block;
+                        ">
+                            <iframe src="/unity3d/index.html" 
+                                    style="
+                                        position: absolute;
+                                        top: 0; left: 0;
+                                        width: 100%; height: 100%;
+                                        border: none; 
+                                        background: transparent;" 
+                                    scrolling="no">
+                            </iframe>
+                        </div>
+
+                        <div id="temp-status-bar" class="temp-alert-box temp-normal">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span style="font-size: 1.2rem;">🌡️</span>
+                                <span>Nhiệt độ máy: <span id="unity-temp-val" style="font-size: 1.1rem; font-weight: bold;">--</span>°C</span>
+                            </div>
+                            <div id="unity-temp-msg">Hoạt động bình thường</div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            
+            <div id="realtime" class="tab-content"><div class="card"><h3>Biểu đồ Real-time</h3><p style="color: #666;">Chức năng đang phát triển...</p></div></div>
+            <div id="maintenance" class="tab-content"><div class="card"><h3>Dự đoán bảo trì AI</h3><p style="color: #666;">Chức năng đang phát triển...</p></div></div>
+            <div id="devices" class="tab-content"><div class="card"><h3>Danh sách thiết bị</h3><p style="color: #666;">Chức năng đang phát triển...</p></div></div>
+            <div id="analytics" class="tab-content"><div class="card"><h3>Phân tích dữ liệu</h3><p style="color: #666;">Chức năng đang phát triển...</p></div></div>
+            <div id="settings" class="tab-content"><div class="card"><h3>Cấu hình hệ thống</h3><p style="color: #666;">Chức năng đang phát triển...</p></div></div>
+        </div>
+    </div>
+
+    <button class="manual-btn" onclick="moHaiCuaSo()">📖 Hướng dẫn sử dụng</button>
+
+    <div id="dual-windows-overlay">
+        <div class="dual-windows-header">
+            <div class="dual-windows-title"><span>📚</span><span>Hướng Dẫn Sử Dụng - Máy Điện Tim & Tài Liệu PDF</span></div>
+            <div class="dual-windows-controls"><button class="dual-close-x" onclick="dongHaiCuaSo()">×</button></div>
+        </div>
+        <div class="dual-windows-content">
+            <div class="dual-left-panel">
+                <div class="panel-header"><span>🖼️</span> Hình ảnh máy điện tim</div>
+                <div class="panel-content">
+                    <div class="dual-image-container" id="dual-machine-container"><img src="/panel.png" alt="Máy điện tim" class="dual-panel-img" id="dual-machine-img"></div>
+                    <div class="zoom-controls"><button class="zoom-btn" onclick="phongToHinhAnh()"><span>🔍</span> Phóng to</button><button class="zoom-btn" onclick="thuNhoHinhAnh()"><span>🔎</span> Thu nhỏ</button><button class="zoom-btn" onclick="resetZoomHinhAnh()"><span>↺</span> Đặt lại</button></div>
+                </div>
+            </div>
+            <div class="resize-handle" id="resize-handle">⇄</div>
+            <div class="dual-right-panel">
+                <div class="panel-header"><span>📄</span> Tài liệu hướng dẫn sử dụng</div>
+                <div class="panel-content"><iframe id="dual-pdf-frame" class="dual-pdf-frame" src="" allowfullscreen></iframe><div class="pdf-loading" id="dual-pdf-loading"><div class="pdf-loading-spinner"></div><div>Đang tải tài liệu...</div></div></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="control-overlay">
+        <div class="panel-container" id="draggable-panel" onmousedown="batDauKeo(event)">
+            <button class="close-btn" onclick="dongBangDieuKhien()">×</button>
+            <img src="/panel.png" class="panel-img" alt="Bảng điều khiển">
+            <div class="invisible-btn" style="top: 8.3%; left: 21.4%; width: 23.0%; height: 85.3%;" onclick="bamNut(this, 'Hộp đựng giấy', 'Khu vực chứa giấy in nhiệt.')"></div>
+            <div class="invisible-btn" style="top: 27.0%; left: 60.9%; width: 15.7%; height: 5.2%;" onclick="bamNut(this, 'Màn hình LCD', 'Hiển thị thông số và sóng ECG.')"></div>
+            <div class="invisible-btn" style="top: 45.3%; left: 56.3%; width: 5.8%; height: 3.6%;" onclick="bamNut(this, 'Phím 1 / SENS', 'Độ nhạy: 5, 10, 20 mm/mV')"></div>
+            <div class="invisible-btn" style="top: 45.2%; left: 62.8%; width: 5.3%; height: 3.7%;" onclick="bamNut(this, 'Phím 2 / STD', 'Chế độ Chuẩn (Standard)')"></div>
+            <div class="invisible-btn" style="top: 44.9%; left: 69.6%; width: 4.2%; height: 4.0%;" onclick="bamNut(this, 'Phím 3 / BASE', 'Chỉnh đường cơ sở (Baseline)')"></div>
+            <div class="invisible-btn" style="top: 45.0%; left: 76.4%; width: 4.7%; height: 3.9%;" onclick="bamNut(this, 'Phím 4 / MUSCLE', 'Lọc nhiễu cơ (EMG)')"></div>
+            <div class="invisible-btn" style="top: 53.5%; left: 56.4%; width: 5.5%; height: 3.8%;" onclick="bamNut(this, 'Phím 5 / ID', 'Nhập ID bệnh nhân')"></div>
+            <div class="invisible-btn" style="top: 53.5%; left: 63.0%; width: 4.8%; height: 3.4%;" onclick="bamNut(this, 'Phím 6 / FORM', 'Định dạng in')"></div>
+            <div class="invisible-btn" style="top: 53.2%; left: 69.6%; width: 4.4%; height: 4.0%;" onclick="bamNut(this, 'Phím 7 / LEAD', 'Chuyển đạo trình')"></div>
+            <div class="invisible-btn" style="top: 53.6%; left: 77.1%; width: 4.1%; height: 2.9%;" onclick="bamNut(this, 'Phím 8 / PAT', 'Thông tin bệnh nhân')"></div>
+            <div class="invisible-btn" style="top: 62.1%; left: 56.7%; width: 6.5%; height: 3.0%;" onclick="bamNut(this, 'Phím 9 / MON', 'Chế độ Monitor')"></div>
+            <div class="invisible-btn" style="top: 61.5%; left: 64.9%; width: 7.9%; height: 4.2%;" onclick="bamNut(this, 'Phím 0 / RKC', 'Nhập số 0')"></div>
+            <div class="invisible-btn" style="top: 61.7%; left: 75.8%; width: 5.6%; height: 2.8%;" onclick="bamNut(this, 'Phím ESC / COPY', 'Thoát / Sao chép dữ liệu')"></div>
+            <div class="invisible-btn" style="top: 71.0%; left: 59.0%; width: 5.3%; height: 3.6%;" onclick="bamNut(this, 'Mũi tên TRÁI', 'Di chuyển trái')"></div>
+            <div class="invisible-btn" style="top: 70.7%; left: 66.8%; width: 5.1%; height: 3.6%;" onclick="bamNut(this, 'Mũi tên XUỐNG / STOP', 'Dừng in / Di chuyển xuống')"></div>
+            <div class="invisible-btn" style="top: 71.0%; left: 73.9%; width: 5.4%; height: 3.4%;" onclick="bamNut(this, 'Mũi tên PHẢI / START', 'Bắt đầu in / Di chuyển phải')"></div>
+            <button class="pdf-btn" onclick="moSach3D()"><span style="font-size: 1.2rem;">📚</span> Xem Sách Hướng Dẫn</button>
+        </div>
+        <div id="info-tooltip"></div>
+    </div>
+
+    <div id="flipbook-overlay">
+        <div class="pdf-header">
+            <div class="pdf-title"><span class="pdf-title-icon">📚</span><span>Hướng Dẫn Sử Dụng Thiết Bị Y Tế</span></div>
+            <div class="pdf-controls"><button class="pdf-btn-control download-btn" onclick="taiXuongPDF()"><span>📥</span> Tải xuống</button><button class="close-book-circle" onclick="dongSach3D()"><span>✕</span> Đóng</button></div>
+        </div>
+        <div id="flipbook-container">
+            <div class="pdf-loading" id="pdf-loading"><div class="pdf-loading-spinner"></div><div>Đang tải tài liệu...</div></div>
+            <div class="pdf-wrapper" style="display: none;" id="pdf-wrapper"><iframe id="pdf-frame" src="" allowfullscreen></iframe></div>
+        </div>
+    </div>
+
+    <script src="/dflip/js/libs/jquery.min.js"></script>
+    <script src="/dflip/js/dflip.min.js"></script>
+
+    <script>
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
+        function switchTab(event, tabId) {
+            event.preventDefault();
+            document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active-tab'));
+            event.target.closest('.menu-item').classList.add('active');
+            document.getElementById(tabId).classList.add('active-tab');
+        }
+        function toggleDropdown(id) {
+            document.querySelectorAll('.dropdown-menu').forEach(el => { if(el.id !== id) el.classList.remove('show'); });
+            document.getElementById(id).classList.toggle('show');
+        }
+        window.onclick = function(event) {
+            if (!event.target.matches('.notif-btn') && !event.target.matches('.user-profile') && !event.target.closest('.notif-btn') && !event.target.closest('.user-profile')) {
+                document.querySelectorAll('.dropdown-menu').forEach(el => el.classList.remove('show'));
+            }
+        }
+
+        // ===== LOGIC MỚI: GIẢ LẬP NHIỆT ĐỘ & CẢNH BÁO MÀU SẮC =====
+        setInterval(async () => {
+            if (!document.getElementById('dashboard').classList.contains('active-tab')) return;
+            
+            // 1. Giả lập dữ liệu nhiệt độ (Random từ 30 đến 80 độ C)
+            // Trong thực tế, bạn sẽ lấy data.temp từ API bên dưới
+            let fakeTemp = Math.floor(Math.random() * (80 - 30 + 1) + 30);
+            
+            // Cập nhật giao diện thanh nhiệt độ
+            const tempValEl = document.getElementById('unity-temp-val');
+            const tempMsgEl = document.getElementById('unity-temp-msg');
+            const statusBar = document.getElementById('temp-status-bar');
+            
+            tempValEl.innerText = fakeTemp;
+
+            // Logic đổi màu cảnh báo
+            if (fakeTemp > 50) {
+                // Quá nhiệt -> Màu đỏ & Nhấp nháy
+                statusBar.classList.remove('temp-normal');
+                statusBar.classList.add('temp-warning');
+                tempMsgEl.innerText = "⚠️ CẢNH BÁO QUÁ NHIỆT!";
+            } else {
+                // Bình thường -> Màu xanh
+                statusBar.classList.remove('temp-warning');
+                statusBar.classList.add('temp-normal');
+                tempMsgEl.innerText = "Hoạt động bình thường";
+            }
+
+            // (Phần gọi API cũ của bạn - Tôi giữ nguyên nhưng comment lại để dùng mock data ở trên cho bạn thấy hiệu ứng ngay)
+            /*
+            try {
+                const res = await fetch('/api/monitor/status');
+                if(!res.ok) throw new Error("Disconnect");
+                const data = await res.json();
+                // document.getElementById('battery').innerText = data.battery.toFixed(1); // Nếu có card pin
+                // ...
+            } catch (e) { console.log('Lỗi kết nối API:', e); }
+            */
+        }, 2000); // Cập nhật mỗi 2 giây
+
+        function moBangDieuKhien() {
+            document.getElementById('control-overlay').style.display = 'block';
+            const panel = document.getElementById('draggable-panel');
+            panel.style.top = '50%'; panel.style.left = '50%'; panel.style.transform = 'translate(-50%, -50%)'; panel.style.width = '900px'; 
+        }
+        function dongBangDieuKhien() {
+            document.getElementById('control-overlay').style.display = 'none';
+            document.getElementById('info-tooltip').style.display = 'none';
+        }
+
+        let isDragging = false;
+        let offsetX, offsetY;
+        function batDauKeo(e) {
+            if (e.target.classList.contains('invisible-btn') || e.target.classList.contains('close-btn') || e.target.classList.contains('pdf-btn')) return;
+            isDragging = true;
+            const panel = document.getElementById('draggable-panel');
+            const rect = panel.getBoundingClientRect();
+            offsetX = e.clientX - rect.left; offsetY = e.clientY - rect.top;
+            panel.style.transform = 'none'; panel.style.width = rect.width + 'px'; panel.style.left = rect.left + 'px'; panel.style.top = rect.top + 'px';
+            document.onmousemove = keoBang; document.onmouseup = ketThucKeo;
+        }
+        function keoBang(e) {
+            if (!isDragging) return; e.preventDefault();
+            const panel = document.getElementById('draggable-panel');
+            panel.style.left = (e.clientX - offsetX) + 'px'; panel.style.top = (e.clientY - offsetY) + 'px';
+        }
+        function ketThucKeo() { isDragging = false; document.onmousemove = null; document.onmouseup = null; }
+
+        function bamNut(element, tieuDe, noiDung) {
+            const tooltip = document.getElementById('info-tooltip');
+            tooltip.innerHTML = `<strong>${tieuDe}</strong>${noiDung}`;
+            tooltip.style.display = 'block';
+            const rect = element.getBoundingClientRect();
+            let left = rect.right + 15; let top = rect.top;
+            if (left + 300 > window.innerWidth) { left = rect.left - 315; }
+            if (top + tooltip.offsetHeight > window.innerHeight) { top = window.innerHeight - tooltip.offsetHeight - 10; }
+            tooltip.style.left = left + 'px'; tooltip.style.top = top + 'px';
+        }
+        document.getElementById('draggable-panel').addEventListener('mousedown', function(e){
+            if(!e.target.classList.contains('invisible-btn')) { document.getElementById('info-tooltip').style.display = 'none'; }
+        });
+
+        function moSach3D() {
+            const overlay = document.getElementById('flipbook-overlay');
+            const loading = document.getElementById('pdf-loading');
+            const wrapper = document.getElementById('pdf-wrapper');
+            const iframe = document.getElementById('pdf-frame');
+            overlay.classList.add('show'); document.body.style.overflow = 'hidden';
+            loading.style.display = 'flex'; wrapper.style.display = 'none';
+            iframe.src = '/manual.pdf#view=FitH&toolbar=1';
+            setTimeout(() => { loading.style.display = 'none'; wrapper.style.display = 'block'; }, 1500);
+        }
+        function dongSach3D() {
+            const overlay = document.getElementById('flipbook-overlay');
+            const iframe = document.getElementById('pdf-frame');
+            overlay.classList.remove('show'); document.body.style.overflow = '';
+            setTimeout(() => { iframe.src = ''; }, 400);
+        }
+        function taiXuongPDF() {
+            const link = document.createElement('a');
+            link.href = '/manual.pdf'; link.download = 'Huong_Dan_Su_Dung_Thiet_Bi_Y_Te.pdf'; link.click();
+        }
+
+        let currentZoom = 1;
+        function moHaiCuaSo() {
+            const overlay = document.getElementById('dual-windows-overlay');
+            const pdfLoading = document.getElementById('dual-pdf-loading');
+            const pdfFrame = document.getElementById('dual-pdf-frame');
+            overlay.classList.add('show'); document.body.style.overflow = 'hidden';
+            pdfFrame.src = '/manual.pdf#view=FitH&toolbar=1';
+            setTimeout(() => { pdfLoading.style.display = 'none'; resetZoomHinhAnh(); }, 1500);
+        }
+        function dongHaiCuaSo() {
+            const overlay = document.getElementById('dual-windows-overlay');
+            const pdfFrame = document.getElementById('dual-pdf-frame');
+            overlay.classList.remove('show'); document.body.style.overflow = '';
+            setTimeout(() => { pdfFrame.src = ''; document.getElementById('dual-pdf-loading').style.display = 'flex'; }, 400);
+        }
+        function phongToHinhAnh() { const img = document.getElementById('dual-machine-img'); currentZoom += 0.2; img.style.transform = `scale(${currentZoom})`; img.style.transition = 'transform 0.3s ease'; }
+        function thuNhoHinhAnh() { const img = document.getElementById('dual-machine-img'); if (currentZoom > 0.5) { currentZoom -= 0.2; img.style.transform = `scale(${currentZoom})`; img.style.transition = 'transform 0.3s ease'; } }
+        function resetZoomHinhAnh() { const img = document.getElementById('dual-machine-img'); currentZoom = 1; img.style.transform = 'scale(1)'; img.style.transition = 'transform 0.3s ease'; }
+        
+        let isResizing = false; let startX, startWidthLeft, startWidthRight;
+        document.getElementById('resize-handle').addEventListener('mousedown', function(e) {
+            isResizing = true; startX = e.clientX;
+            const leftPanel = document.querySelector('.dual-left-panel');
+            const rightPanel = document.querySelector('.dual-right-panel');
+            startWidthLeft = parseFloat(getComputedStyle(leftPanel).flexGrow);
+            startWidthRight = parseFloat(getComputedStyle(rightPanel).flexGrow);
+            document.addEventListener('mousemove', handleResize); document.addEventListener('mouseup', stopResize);
+        });
+        function handleResize(e) {
+            if (!isResizing) return;
+            const deltaX = e.clientX - startX;
+            const containerWidth = document.querySelector('.dual-windows-content').offsetWidth;
+            const deltaFlex = (deltaX / containerWidth) * 2;
+            const leftPanel = document.querySelector('.dual-left-panel');
+            const rightPanel = document.querySelector('.dual-right-panel');
+            let newLeftFlex = Math.max(0.3, Math.min(1.7, startWidthLeft + deltaFlex));
+            let newRightFlex = Math.max(0.3, Math.min(1.7, startWidthRight - deltaFlex));
+            leftPanel.style.flex = newLeftFlex + ' 1 0%'; rightPanel.style.flex = newRightFlex + ' 1 0%';
+        }
+        function stopResize() {
+            isResizing = false; document.removeEventListener('mousemove', handleResize); document.removeEventListener('mouseup', stopResize);
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                if (document.getElementById('flipbook-overlay').classList.contains('show')) { dongSach3D(); }
+                else if (document.getElementById('control-overlay').style.display === 'block') { dongBangDieuKhien(); }
+                else if (document.getElementById('dual-windows-overlay').classList.contains('show')) { dongHaiCuaSo(); }
+            }
+        });
+
+        console.log('🏥 Hệ thống Giám sát Y tế CTU - Đã khởi động');
+        console.log('📊 Dashboard loaded successfully');
+    </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+[
+{
+  "directory": "C:/Users/DELL/Desktop/DigitalTwin_ECG/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe  @CMakeFiles/DigitalTwinApp.dir/includes_CXX.rsp -g -std=gnu++17 -o CMakeFiles\\DigitalTwinApp.dir\\main.cpp.obj -c C:\\Users\\DELL\\Desktop\\DigitalTwin_ECG\\main.cpp",
+  "file": "C:/Users/DELL/Desktop/DigitalTwin_ECG/main.cpp",
+  "output": "CMakeFiles/DigitalTwinApp.dir/main.cpp.obj"
+}
+]
