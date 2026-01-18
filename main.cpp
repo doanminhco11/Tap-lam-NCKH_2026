@@ -144,6 +144,11 @@ int main() {
         if (file) { std::stringstream buffer; buffer << file.rdbuf(); res.set_content(buffer.str(), "image/png"); } else { res.status = 404; }
     });
 
+    svr.Get("/backround digital.webp", [](const httplib::Request&, httplib::Response& res) {
+        std::ifstream file("www/backround digital.webp", std::ios::binary); 
+        if (file) { std::stringstream buffer; buffer << file.rdbuf(); res.set_content(buffer.str(), "image/webp"); } else { res.status = 404; }
+    });
+
     svr.Get("/manual.pdf", [](const httplib::Request&, httplib::Response& res) {
         std::ifstream file("www/manual.pdf", std::ios::binary); 
         if (file) { std::stringstream buffer; buffer << file.rdbuf(); res.set_content(buffer.str(), "application/pdf"); } else { res.status = 404; }
